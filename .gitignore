@@ -2,3 +2,6 @@
 .env
 .env.*
 !.env.example
+.venv/
+__pycache__/
+/data/prices_daily.csv
