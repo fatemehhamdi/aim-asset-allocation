@@ -62,10 +62,7 @@ def download_prices():
     return panel
 
 
-def report_coverage(panel):
-    last_requested_day = date.fromisoformat(END_EXCLUSIVE) - timedelta(days=1)
-    calendar = market_calendars.get_calendar("NYSE")
-    expected = calendar.valid_days(START, last_requested_day, tz=None)
+def report_coverage(panel, expected):
     common = expected
     print(f"Expected U.S. equity trading sessions: {len(expected):,}")
 
@@ -93,9 +90,21 @@ def report_coverage(panel):
     print(f"Common complete sessions: {len(common):,} of {len(expected):,}")
 
 
+def add_daily_returns(panel, sessions):
+    previous_session = pd.Series(sessions, index=sessions).shift()
+    previous = panel.groupby("ticker", sort=False)[["date", "adj_close"]].shift()
+    consecutive = previous["date"].eq(panel["date"].map(previous_session))
+    returns = panel["adj_close"].div(previous["adj_close"]).sub(1)
+    return panel.assign(return_1d=returns.where(consecutive))
+
+
 def main():
     panel = download_prices()
-    report_coverage(panel)
+    last_requested_day = date.fromisoformat(END_EXCLUSIVE) - timedelta(days=1)
+    calendar = market_calendars.get_calendar("NYSE")
+    sessions = calendar.valid_days(START, last_requested_day, tz=None)
+    report_coverage(panel, sessions)
+    panel = add_daily_returns(panel, sessions)
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     panel.to_csv(OUTPUT, index=False, date_format="%Y-%m-%d")
     print(f"Saved {len(panel):,} rows to {OUTPUT}")
