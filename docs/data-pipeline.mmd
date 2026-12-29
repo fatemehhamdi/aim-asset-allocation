@@ -1,0 +1,8 @@
+flowchart TD
+    A["Choose tickers and dates"] --> B["Download daily prices from Yahoo Finance"]
+    B --> C["Extract Close and Adjusted Close for each ticker"]
+    C --> D["Check prices, unique keys and NYSE trading sessions"]
+    D --> E{"Valid input?"}
+    E -->|Yes| F["Compute and check daily returns"]
+    F --> G["Save prices_daily.csv"]
+    E -->|No| H["Report the error and keep the previous CSV"]
